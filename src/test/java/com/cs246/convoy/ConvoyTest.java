@@ -2,6 +2,7 @@ package com.cs246.convoy;
 
 import com.cs246.convoy.action.Action;
 import com.cs246.convoy.agent.OnlineReplanningAgent;
+import com.cs246.convoy.agent.World;
 import com.cs246.convoy.log.DecisionLogger;
 import com.cs246.convoy.model.RoadNetwork;
 import com.cs246.convoy.model.State;
@@ -46,26 +47,61 @@ class ConvoyTest {
     }
 
     @Test
-    void agentReroutesWhenCheapStationClosed() {
+    void agentSucceedsWithNoOutages() {
         RoadNetwork net = Scenarios.network();
         TruckConfig cfg = Scenarios.config(65);
         OnlineReplanningAgent.Result r = new OnlineReplanningAgent()
-                .run(Set.of(Scenarios.B), net, cfg, new MinPriceHeuristic(), DecisionLogger.SILENT);
-
-        assertTrue(r.success());
-        assertEquals(60, r.spent(), "forced to fill 30L at C ($2/L) = $60");
-        assertTrue(r.replans() >= 1);
-    }
-
-    @Test
-    void agentSucceedsWithNoSurprisesWhenAllOpen() {
-        RoadNetwork net = Scenarios.network();
-        TruckConfig cfg = Scenarios.config(65);
-        OnlineReplanningAgent.Result r = new OnlineReplanningAgent()
-                .run(Set.of(), net, cfg, new MinPriceHeuristic(), DecisionLogger.SILENT);
+                .run(World.fixed(Set.of()), net, cfg, new MinPriceHeuristic(), DecisionLogger.SILENT);
 
         assertTrue(r.success());
         assertEquals(20, r.spent());
         assertEquals(0, r.replans());
+    }
+
+    @Test
+    void agentAvoidsStationKnownOfflineUpFront() {
+        RoadNetwork net = Scenarios.network();
+        TruckConfig cfg = Scenarios.config(65);
+        OnlineReplanningAgent.Result r = new OnlineReplanningAgent()
+                .run(World.fixed(Set.of(Scenarios.B)), net, cfg, new MinPriceHeuristic(), DecisionLogger.SILENT);
+
+        // B gone from the start, so A* routes to the next-cheapest station C: Start->A->C, 20L @ $2 = $40.
+        assertTrue(r.success());
+        assertEquals(40, r.spent());
+        assertEquals(0, r.replans(), "no replan needed: the outage was known before planning");
+    }
+
+    @Test
+    void agentReplansWhenStationFailsMidMission() {
+        RoadNetwork net = Scenarios.network();
+        TruckConfig cfg = Scenarios.config(65);
+        // B is knocked offline right after the first movement (Start->A), breaking the $20 plan.
+        World world = World.scripted(List.of(Set.of(Scenarios.B)));
+        OnlineReplanningAgent.Result r = new OnlineReplanningAgent()
+                .run(world, net, cfg, new MinPriceHeuristic(), DecisionLogger.SILENT);
+
+        // Already committed to A, so it reroutes A->C and fills 20L @ $2 = $40.
+        assertTrue(r.success());
+        assertEquals(40, r.spent());
+        assertTrue(r.replans() >= 1, "the mid-mission outage must trigger a replan");
+    }
+
+    @Test
+    void stochasticMissionsStayConsistentAcrossManySeeds() {
+        RoadNetwork net = Scenarios.network();
+        TruckConfig cfg = Scenarios.config(100);
+        for (long seed = 0; seed < 100; seed++) {
+            World world = World.stochastic(Scenarios.failableStations(), 0.4, 2, seed);
+            OnlineReplanningAgent.Result r = new OnlineReplanningAgent()
+                    .run(world, net, cfg, new MinPriceHeuristic(), DecisionLogger.SILENT);
+
+            // With at most 2 outages the truck can always reroute; the tank is either full or the
+            // mission honestly failed, and it never overspends the budget.
+            assertTrue(r.spent() <= cfg.budget(), "seed " + seed + " overspent");
+            if (r.success()) {
+                assertTrue(r.finalState().isGoal(cfg), "seed " + seed + " 'succeeded' without a full tank");
+                assertTrue(r.spent() >= 20, "seed " + seed + " spent impossibly little");
+            }
+        }
     }
 }

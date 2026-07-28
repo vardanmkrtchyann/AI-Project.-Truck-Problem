@@ -4,19 +4,24 @@ import com.cs246.convoy.model.RoadNetwork;
 import com.cs246.convoy.model.Station;
 import com.cs246.convoy.model.TruckConfig;
 
+import java.util.List;
+
 /**
  * Factory for the demo problem instance.
  *
  * <pre>
- *            5km        5km
- *   Start --------- A --------- B ($1/L, cheapest)
- *                   |
- *                   | 5km
- *                   C ($2/L)
+ *                 5km          5km
+ *   Start --------------- A ($3) --------------- B ($1, cheapest)
+ *                          \                     /
+ *                       5km \                   / 5km
+ *                            \                 /
+ *                             ----- C ($2) ----
  * </pre>
  *
- * Start sells no fuel. A = $3/L, B = $1/L, C = $2/L. Fill the one 30 L tank as cheaply as possible.
- * The engine draws straight from that tank, so driving burns the same fuel we are trying to stock.
+ * Start sells no fuel; A is the only way off the start node. From A the truck can reach the cheap
+ * station B directly, or the mid-priced station C. B and C are also linked, giving the truck a way to
+ * reroute when a station goes offline mid-mission. Fill the one 30&nbsp;L tank as cheaply as possible;
+ * the engine draws straight from that tank, so driving burns the very fuel we are trying to stock.
  */
 public final class Scenarios {
 
@@ -36,7 +41,13 @@ public final class Scenarios {
                 .addEdge(START, A, 5)
                 .addEdge(A, B, 5)
                 .addEdge(A, C, 5)
+                .addEdge(C, B, 5)
                 .setStart(START);
+    }
+
+    /** The stations that can go offline during a mission (Start has no depot, so it never fails). */
+    public static List<Integer> failableStations() {
+        return List.of(A, B, C);
     }
 
     public static TruckConfig config(int budget) {
