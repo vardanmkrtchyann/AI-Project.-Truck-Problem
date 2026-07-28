@@ -16,8 +16,8 @@ import java.util.Set;
  * <p>Stations can go <em>offline</em> during a mission (think: a disaster/outage takes a fuel depot
  * out of service). The world is dynamic and uncertain: after every movement step the agent takes,
  * each still-standing station has an independent probability of failing, up to a maximum of
- * {@code G} total failures. A station that goes offline stays offline, and its path cost becomes
- * effectively infinite: the truck can neither refuel there nor route through it.</p>
+ * {@code G} total failures. A station that goes offline stays offline for refueling, but roads still
+ * work: the truck may drive through it as a waypoint and buy elsewhere.</p>
  *
  * <p>The agent does not know the future. It can only observe the current set of offline stations
  * (via {@link #destroyed()}) and replan when its plan breaks. Three flavours are provided:</p>

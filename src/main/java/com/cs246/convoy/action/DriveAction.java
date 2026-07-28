@@ -5,8 +5,8 @@ import com.cs246.convoy.model.State;
 import com.cs246.convoy.model.TruckConfig;
 
 /**
- * Drive to a neighbour, burning fuel. Free in dollars. An offline (destroyed) station cannot be a
- * destination: its path cost is effectively infinite, so we refuse to route there.
+ * Drive to a neighbour, burning fuel. Free in dollars. Offline stations are still reachable as
+ * waypoints — only buying is blocked there ({@link BuyFuelAction}).
  */
 public final class DriveAction implements Action {
 
@@ -22,7 +22,6 @@ public final class DriveAction implements Action {
 
     @Override
     public boolean isValid(State s, RoadNetwork net, TruckConfig cfg) {
-        if (s.isClosed(to)) return false;          // offline station: unreachable (infinite cost)
         Integer km = km(s, net);
         return km != null && s.fuel() >= cfg.fuelFor(km);
     }

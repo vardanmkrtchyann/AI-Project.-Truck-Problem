@@ -13,8 +13,9 @@ cheaply as possible by driving between stations that sell fuel at different pric
 
 The twist: the environment is **dynamic and uncertain**. After every movement step, any station can
 be knocked **offline** (think: a disaster/outage takes a fuel depot out of service). An offline
-station cannot be used *and* cannot be routed through — its path cost becomes effectively infinite.
-The truck cannot predict these outages; it can only observe them and react.
+station cannot sell fuel, but roads still work — the truck may drive through it as a waypoint to
+reach another working station. The truck cannot predict these outages; it can only observe them and
+react.
 
 The program:
 
@@ -34,7 +35,7 @@ The program:
 | **Goal** | `fuel ≥ tank capacity` and `budget ≥ 0` (location does not matter) |
 | **Actions** | `driveTo(station)` — free in $, burns fuel · `buyFuel(k)` — costs `k × price`, only at an **online** station |
 | **Stochastic outages** | After each movement step, each surviving station fails with probability `p`, up to `G` total failures |
-| **Offline stations** | Cannot refuel there **and** cannot drive to/through them (infinite path cost) |
+| **Offline stations** | Cannot refuel there; driving through as a waypoint is still allowed |
 | **Budget** | Purchases cannot spend more than the remaining budget |
 | **Failure** | The mission fails if the truck strands (no affordable/reachable way to fill) |
 
