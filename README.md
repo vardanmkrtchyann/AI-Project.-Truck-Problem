@@ -1,9 +1,7 @@
 # Truck Refueling Problem
 
 **Course project (AI)** — find the cheapest way for a truck to fill its tank on a road network,
-using **informed A\* search** and **online replanning** when a station turns out to be closed.
-
-> Deterministic least-cost search. **No MDP. No value iteration.**
+using **informed A\* search** and **online replanning** when a station turns out to be closed (Using whatever algorithms we learnt throughout the course).
 
 ---
 
@@ -151,13 +149,6 @@ Unit tests in `ConvoyTest` lock in these results.
 
 ---
 
-## Why not MDP / value iteration?
-
-The world is **deterministic**: each action has one outcome. Closed stations are fixed facts the agent
-learns by visiting them. That is a **planning + replanning** problem, solved cleanly with A\*, not
-with probabilities, Bellman backups, or value tables.
-
----
 
 ## Repository
 
