@@ -6,6 +6,7 @@ import com.cs246.convoy.model.State;
 import com.cs246.convoy.model.TruckConfig;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Observer pattern: the planner and agent emit decision events; a logger turns them into readable
@@ -27,7 +28,8 @@ public interface DecisionLogger {
 
     default void execute(int step, State before, Action a, int cost, RoadNetwork net, TruckConfig cfg) { }
 
-    default void sense(int location, boolean closed, boolean newlyFound, RoadNetwork net) { }
+    /** Emitted after a movement step when the observed set of offline stations has changed. */
+    default void worldChanged(Set<Integer> offline, RoadNetwork net) { }
 
     default void replan(State from, String reason, RoadNetwork net) { }
 

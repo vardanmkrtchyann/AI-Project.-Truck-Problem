@@ -6,6 +6,8 @@ import com.cs246.convoy.model.State;
 import com.cs246.convoy.model.TruckConfig;
 
 import java.util.List;
+import java.util.Set;
+import java.util.StringJoiner;
 
 /**
  * Prints the agent's reasoning to stdout. With {@code verbose=true} it also prints every A* node
@@ -47,9 +49,10 @@ public final class ConsoleLogger implements DecisionLogger {
     }
 
     @Override
-    public void sense(int location, boolean closed, boolean newlyFound, RoadNetwork net) {
-        System.out.println("  [SENSE] at " + net.station(location).name() + " -> "
-                + (closed ? "CLOSED" : "OPEN") + (newlyFound ? "  <-- new info!" : ""));
+    public void worldChanged(Set<Integer> offline, RoadNetwork net) {
+        StringJoiner names = new StringJoiner(", ");
+        for (int id : offline) names.add(net.station(id).name());
+        System.out.println("  [OUTAGE] stations now offline: [" + names + "]");
     }
 
     @Override
