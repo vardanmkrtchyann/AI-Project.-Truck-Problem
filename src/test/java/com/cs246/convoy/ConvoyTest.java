@@ -7,6 +7,7 @@ import com.cs246.convoy.log.DecisionLogger;
 import com.cs246.convoy.model.RoadNetwork;
 import com.cs246.convoy.model.State;
 import com.cs246.convoy.model.TruckConfig;
+import com.cs246.convoy.scenario.Environments;
 import com.cs246.convoy.scenario.Scenarios;
 import com.cs246.convoy.search.AStarPlanner;
 import com.cs246.convoy.search.MinPriceHeuristic;
@@ -103,5 +104,33 @@ class ConvoyTest {
                 assertTrue(r.spent() >= 20, "seed " + seed + " spent impossibly little");
             }
         }
+    }
+
+    @Test
+    void everyEnvironmentHasKnownOptimalCostWhenAllOnline() {
+        // Locks the deterministic optima used in the report tables.
+        assertEquals(20, optimal(Environments.triangle()));
+        assertEquals(20, optimal(Environments.chain()));
+        assertEquals(20, optimal(Environments.star()));
+        assertEquals(30, optimal(Environments.flatPrices()));
+        assertEquals(28, optimal(Environments.distantCheap()));
+    }
+
+    @Test
+    void everyEnvironmentSucceedsInFixedOpenWorld() {
+        for (Environments.Env env : Environments.all()) {
+            OnlineReplanningAgent.Result r = new OnlineReplanningAgent()
+                    .run(World.fixed(Set.of()), env.network(), env.config(),
+                            new MinPriceHeuristic(), DecisionLogger.SILENT);
+            assertTrue(r.success(), env.id() + " should succeed with all stations online");
+            assertEquals(0, r.replans(), env.id());
+        }
+    }
+
+    private static int optimal(Environments.Env env) {
+        State s = start(env.network(), env.config());
+        List<Action> plan = new AStarPlanner().plan(s, env.network(), env.config(),
+                new MinPriceHeuristic(), DecisionLogger.SILENT);
+        return AStarPlanner.cost(plan, s, env.network(), env.config());
     }
 }

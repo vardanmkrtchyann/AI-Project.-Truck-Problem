@@ -7,21 +7,8 @@ import com.cs246.convoy.model.TruckConfig;
 import java.util.List;
 
 /**
- * Factory for the demo problem instance.
- *
- * <pre>
- *                 5km          5km
- *   Start --------------- A ($3) --------------- B ($1, cheapest)
- *                          \                     /
- *                       5km \                   / 5km
- *                            \                 /
- *                             ----- C ($2) ----
- * </pre>
- *
- * Start sells no fuel; A is the only way off the start node. From A the truck can reach the cheap
- * station B directly, or the mid-priced station C. B and C are also linked, giving the truck a way to
- * reroute when a station goes offline mid-mission. Fill the one 30&nbsp;L tank as cheaply as possible;
- * the engine draws straight from that tank, so driving burns the very fuel we are trying to stock.
+ * Factory for the original demo problem instance (triangle map).
+ * Additional experimental maps live in {@link Environments}.
  */
 public final class Scenarios {
 
