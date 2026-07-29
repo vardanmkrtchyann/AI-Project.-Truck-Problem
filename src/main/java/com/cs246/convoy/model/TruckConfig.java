@@ -29,6 +29,10 @@ public final class TruckConfig {
     /** Fuel needed to drive the given distance. */
     public int fuelFor(int km) { return km * kmPerLiter; }
 
+    public Builder toBuilder() {
+        return new Builder();
+    }
+
     public static final class Builder {
         private int tankCapacity = 30;
         private int startFuel = 20;

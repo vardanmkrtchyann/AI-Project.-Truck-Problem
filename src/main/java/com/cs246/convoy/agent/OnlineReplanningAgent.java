@@ -16,50 +16,65 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Runs a mission in a stochastic {@link World} using online replanning.
- *
- * <p>The loop is deliberately simple and contains <em>no</em> probabilistic reasoning (no MDP, no
- * value iteration). It plans optimistically with A* over the stations it currently knows are online,
- * executes the next step, and &ndash; because driving is a movement step &ndash; lets the world
- * {@link World#tick() tick}. If that outage knocks out a station the current plan relied on, the plan
- * is thrown away and A* is run again from wherever the truck now stands.</p>
- */
+/** Runs a mission in a stochastic {@link World} using online replanning. */
 public final class OnlineReplanningAgent {
 
-    /** Mission outcome: success flag, what was actually done, dollars spent, replans, final state. */
-    public record Result(boolean success, List<Action> executed, int spent, int replans, State finalState) { }
+    /**
+     * Mission outcome. {@code planningNanos} includes the initial A* call and every later replan,
+     * but excludes action execution and environment updates.
+     */
+    public record Result(
+        boolean success,
+        List<Action> executed,
+        int spent,
+        int replans,
+        State finalState,
+        FailureReason failureReason,
+        long planningNanos
+    ) { }
 
     private final AStarPlanner planner = new AStarPlanner();
 
-    public Result run(World world, RoadNetwork net, TruckConfig cfg, Heuristic h, DecisionLogger log) {
-        Set<Integer> known = new HashSet<>(world.destroyed());   // observe what is already offline
+    public Result run(World world, RoadNetwork net, TruckConfig cfg,
+                      Heuristic h, DecisionLogger log) {
+        Set<Integer> known = new HashSet<>(world.destroyed());
         State state = new State(net.startId(), cfg.startFuel(), cfg.budget(), known);
 
         List<Action> executed = new ArrayList<>();
         int spent = 0;
         int replans = 0;
+        long planningNanos = 0;
 
-        List<Action> plan = planner.plan(state, net, cfg, h, log);
-        if (plan == null) { log.noPlan(); return new Result(false, executed, spent, replans, state); }
+        TimedPlan initial = timedPlan(state, net, cfg, h, log);
+        planningNanos += initial.nanos();
+        List<Action> plan = initial.actions();
+        if (plan == null) {
+            log.noPlan();
+            return failed(executed, spent, replans, state,
+                FailureReason.NO_INITIAL_PLAN, planningNanos);
+        }
         log.planFound(plan, AStarPlanner.cost(plan, state, net, cfg), net);
         Deque<Action> pending = new ArrayDeque<>(plan);
 
         while (!state.isGoal(cfg)) {
             Action next = pending.peekFirst();
 
-            // Plan exhausted, or a fresh outage made the next step illegal -> replan from here.
             if (next == null || !next.isValid(state, net, cfg)) {
                 replans++;
                 log.replan(state, "plan broken by an outage; searching for a new route", net);
-                plan = planner.plan(state, net, cfg, h, log);
-                if (plan == null) { log.noPlan(); return new Result(false, executed, spent, replans, state); }
+                TimedPlan replanned = timedPlan(state, net, cfg, h, log);
+                planningNanos += replanned.nanos();
+                plan = replanned.actions();
+                if (plan == null) {
+                    log.noPlan();
+                    return failed(executed, spent, replans, state,
+                        FailureReason.NO_PLAN_AFTER_OUTAGE, planningNanos);
+                }
                 log.planFound(plan, AStarPlanner.cost(plan, state, net, cfg), net);
                 pending = new ArrayDeque<>(plan);
                 continue;
             }
 
-            // Do the next action.
             pending.pollFirst();
             int cost = next.cost(state, net);
             log.execute(executed.size() + 1, state, next, cost, net, cfg);
@@ -67,7 +82,6 @@ public final class OnlineReplanningAgent {
             executed.add(next);
             spent += cost;
 
-            // Driving is a movement step: the world may take more stations offline afterwards.
             if (next instanceof DriveAction) {
                 world.tick();
                 Set<Integer> offline = world.destroyed();
@@ -75,17 +89,31 @@ public final class OnlineReplanningAgent {
                     log.worldChanged(offline, net);
                     state = state.withClosed(new HashSet<>(offline));
                     if (!remainingValid(state, pending, net, cfg)) {
-                        pending.clear(); // outage broke the rest of the plan -> replan next loop
+                        pending.clear();
                     }
                 }
             }
         }
 
-        return new Result(true, executed, spent, replans, state);
+        return new Result(true, List.copyOf(executed), spent, replans, state,
+            FailureReason.NONE, planningNanos);
     }
 
-    /** Would the rest of the plan still be legal from the current state? */
-    private boolean remainingValid(State state, Deque<Action> pending, RoadNetwork net, TruckConfig cfg) {
+    private TimedPlan timedPlan(State state, RoadNetwork net, TruckConfig cfg,
+                                Heuristic h, DecisionLogger log) {
+        long start = System.nanoTime();
+        List<Action> actions = planner.plan(state, net, cfg, h, log);
+        return new TimedPlan(actions, System.nanoTime() - start);
+    }
+
+    private Result failed(List<Action> executed, int spent, int replans, State state,
+                          FailureReason reason, long planningNanos) {
+        return new Result(false, List.copyOf(executed), spent, replans, state,
+            reason, planningNanos);
+    }
+
+    private boolean remainingValid(State state, Deque<Action> pending,
+                                   RoadNetwork net, TruckConfig cfg) {
         State s = state;
         for (Action a : pending) {
             if (!a.isValid(s, net, cfg)) return false;
@@ -93,4 +121,6 @@ public final class OnlineReplanningAgent {
         }
         return true;
     }
+
+    private record TimedPlan(List<Action> actions, long nanos) { }
 }

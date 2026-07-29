@@ -1,0 +1,6 @@
+environment,success,optimal_cost,actions,expanded_states,evaluated_actions,planning_ms,tank_capacity,start_fuel,budget,fuel_per_km,fuel_step
+E1-triangle,true,20,3,6,47,35.843000,30,20,100,1,1
+E2-chain,true,20,4,18,107,4.228200,30,25,120,1,1
+E3-star,true,20,3,6,65,0.945000,30,20,120,1,1
+E4-flat,true,30,2,2,19,0.214000,30,20,100,1,1
+E5-distant,true,28,4,11,135,2.442800,30,16,150,1,1
