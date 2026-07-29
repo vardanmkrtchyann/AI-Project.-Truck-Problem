@@ -82,14 +82,14 @@ public final class ResearchExperimentRunner {
         System.out.println("Each stochastic comparison uses the same seeds: 0.." +
                 (options.runs() - 1));
 
-        if (selected(options, "baseline")) runBaselines(options.output());
-        if (selected(options, "environment")) runEnvironmentComparison(options);
-        if (selected(options, "outage")) runOutageMatrix(options);
+//        if (selected(options, "baseline")) runBaselines(options.output());
+//        if (selected(options, "environment")) runEnvironmentComparison(options);
+//        if (selected(options, "outage")) runOutageMatrix(options);
         if (selected(options, "budget")) runBudgetStudy(options);
         if (selected(options, "start-fuel")) runStartFuelStudy(options);
-        if (selected(options, "capacity")) runCapacityStudy(options);
-        if (selected(options, "consumption")) runConsumptionStudy(options);
-        if (selected(options, "fuel-step")) runFuelStepStudy(options);
+//        if (selected(options, "capacity")) runCapacityStudy(options);
+//        if (selected(options, "consumption")) runConsumptionStudy(options);
+//        if (selected(options, "fuel-step")) runFuelStepStudy(options);
 
         System.out.println("Finished. CSV files are in: " + options.output().toAbsolutePath());
     }
@@ -169,7 +169,7 @@ public final class ResearchExperimentRunner {
     private static void runBudgetStudy(Options options) throws IOException {
         Path file = options.output().resolve("03_budget_robustness.csv");
         double[] multipliers = {0.75, 1.00, 1.10, 1.25, 1.50, 2.00};
-        double[] probabilities = {0.0, 0.4, 0.8};
+        double[] probabilities = {0.0, 0.2, 0.4, 0.6, 0.8};
         List<Env> environments = Environments.all();
 
         List<String> header = prepend(SWEEP_HEADER, "budget_multiplier");
@@ -198,7 +198,7 @@ public final class ResearchExperimentRunner {
     private static void runStartFuelStudy(Options options) throws IOException {
         Path file = options.output().resolve("04_start_fuel.csv");
         double[] ratios = {0.20, 0.40, 0.50, 0.60, 0.80, 1.00};
-        double[] probabilities = {0.0, 0.4, 0.8};
+        double[] probabilities = {0.0, 0.2, 0.4, 0.6, 0.8};
         List<Env> environments = Environments.all();
 
         List<String> header = prepend(SWEEP_HEADER, "start_fuel_ratio");
