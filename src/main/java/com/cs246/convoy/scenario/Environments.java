@@ -33,6 +33,14 @@ public final class Environments {
     }
 
     /**
+     * Large ({@code n ≥ 1000}) factory-built maps with different topologies and setups.
+     * See {@link EnvironmentFactory#largeSuite()}.
+     */
+    public static List<Env> large() {
+        return EnvironmentFactory.largeSuite();
+    }
+
+    /**
      * E1 — Triangle with a redundant C–B link (the original demo map).
      * Prices: A=$3, B=$1, C=$2. Short trips; several purchase alternatives.
      */
