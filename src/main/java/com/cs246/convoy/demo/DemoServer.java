@@ -3,6 +3,7 @@ package com.cs246.convoy.demo;
 import com.cs246.convoy.agent.World;
 import com.cs246.convoy.demo.DemoMapCatalog.DemoMap;
 import com.cs246.convoy.demo.DemoMapCatalog.StationSpec;
+import com.cs246.convoy.scenario.EnvironmentFactory;
 
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
@@ -43,8 +44,10 @@ public final class DemoServer {
         server.setExecutor(Executors.newCachedThreadPool());
         server.start();
         System.out.println("Demo server running at http://localhost:" + PORT + "/");
-        System.out.println("Maps: demo/maps.json · price defaults: demo/config.json");
+        System.out.println("Maps: demo/maps.json + EnvironmentFactory + research Environments");
+        System.out.println("Price defaults: demo/config.json");
         System.out.println("Each Next click runs real A* + World.tick().");
+        System.out.println("Registered maps: " + CATALOG.all().size());
     }
 
     private static void handle(HttpExchange ex) throws IOException {
@@ -73,6 +76,14 @@ public final class DemoServer {
             }
             if ("POST".equalsIgnoreCase(ex.getRequestMethod()) && "/api/session".equals(path)) {
                 json(ex, 200, createSession(readBody(ex)));
+                return;
+            }
+            if ("POST".equalsIgnoreCase(ex.getRequestMethod()) && "/api/factory/random".equals(path)) {
+                json(ex, 200, createFactoryMap(readBody(ex)));
+                return;
+            }
+            if ("GET".equalsIgnoreCase(ex.getRequestMethod()) && "/api/factory/info".equals(path)) {
+                json(ex, 200, factoryInfoJson());
                 return;
             }
             if ("POST".equalsIgnoreCase(ex.getRequestMethod()) && path.startsWith("/api/session/")
@@ -157,6 +168,45 @@ public final class DemoServer {
             first = false;
             sb.append("{\"a\":").append(e.a()).append(",\"b\":").append(e.b())
                     .append(",\"km\":").append(e.km()).append('}');
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    private static String createFactoryMap(String body) {
+        Map<String, Object> req = body == null || body.isBlank()
+                ? Map.of()
+                : JsonLite.obj(JsonLite.parse(body));
+        long seed = System.currentTimeMillis() & 0xfffffffL;
+        if (req.get("seed") instanceof Number n) seed = n.longValue();
+        else if (req.get("seed") != null) seed = JsonLite.numInt(req.get("seed"), (int) seed);
+        int nodes = JsonLite.numInt(req.get("nodes"), 20);
+        String topology = JsonLite.str(req.get("topology"), "random");
+
+        DemoMap map = DemoFactoryBridge.randomDemoMap(seed, nodes, topology);
+        CATALOG.register(map);
+        return "{\"ok\":true,\"map\":" + mapJson(map)
+                + ",\"scenarioId\":" + Json.str("live-" + map.id())
+                + ",\"largeSuiteSize\":" + EnvironmentFactory.largeSuite().size()
+                + ",\"note\":" + Json.str(
+                "Visual maps are capped at " + DemoFactoryBridge.DEMO_MAX_NODES
+                        + " nodes. Full n≥1000 suite stays in EnvironmentFactory.largeSuite() for experiments.")
+                + "}";
+    }
+
+    private static String factoryInfoJson() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"demoMaxNodes\":").append(DemoFactoryBridge.DEMO_MAX_NODES);
+        sb.append(",\"topologies\":[\"CHAIN\",\"STAR\",\"GRID\",\"RING\",\"RANDOM_SPARSE\",\"random\"]");
+        sb.append(",\"largeSuite\":[");
+        boolean first = true;
+        for (var env : EnvironmentFactory.largeSuite()) {
+            if (!first) sb.append(',');
+            first = false;
+            sb.append("{\"id\":").append(Json.str(env.id()))
+                    .append(",\"title\":").append(Json.str(env.title()))
+                    .append(",\"nodes\":").append(env.network().stations().size())
+                    .append('}');
         }
         sb.append("]}");
         return sb.toString();

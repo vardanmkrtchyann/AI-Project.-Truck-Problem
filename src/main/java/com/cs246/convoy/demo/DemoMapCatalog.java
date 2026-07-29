@@ -13,8 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Loads editable demo maps from {@code demo/maps.json} and optional price defaults from
- * {@code demo/config.json}.
+ * Loads editable demo maps from {@code demo/maps.json}, optional price defaults from
+ * {@code demo/config.json}, and also registers research / {@link com.cs246.convoy.scenario.EnvironmentFactory}
+ * maps so the visual demo and experiment code share one project.
  */
 public final class DemoMapCatalog {
 
@@ -116,7 +117,19 @@ public final class DemoMapCatalog {
                 System.err.println("Warning: could not read demo/config.json: " + e.getMessage());
             }
         }
+        // Research + EnvironmentFactory maps live alongside JSON maps for the final-paper demo.
+        cat.registerAll(DemoFactoryBridge.researchDemoMaps());
+        cat.registerAll(DemoFactoryBridge.demoFactoryMaps());
         return cat;
+    }
+
+    /** Register or replace maps (used for factory / research bridges and live random generation). */
+    public void register(DemoMap map) {
+        maps.put(map.id(), map);
+    }
+
+    public void registerAll(List<DemoMap> list) {
+        for (DemoMap m : list) register(m);
     }
 
     private void parseMaps(String text) {

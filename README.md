@@ -126,12 +126,15 @@ truck-refueling-problem/
     │   ├── search/     Heuristic, MinPriceHeuristic, AStarPlanner
     │   ├── agent/      World (stochastic environment), OnlineReplanningAgent
     │   ├── log/        DecisionLogger, ConsoleLogger
-    │   ├── scenario/   Scenarios + Environments (maps used in demos/experiments)
-    │   ├── demo/       DemoServer + SteppingSimulator (visual demo backend)
-    │   └── app/        Main (console presentation demo), ExperimentRunner
-    └── test/java/com/cs246/convoy/
-        └── ConvoyTest.java
+│   ├── scenario/   Scenarios, Environments, EnvironmentFactory
+│   ├── demo/       DemoServer + SteppingSimulator + factory bridge (visual demo)
+│   └── app/        Main (console presentation demo), ExperimentRunner
+└── test/java/com/cs246/convoy/
+    ├── ConvoyTest.java
+    └── EnvironmentFactoryTest.java
 ```
+
+The visual demo and `EnvironmentFactory` live in **one project**: JSON maps, research environments, and factory topologies all appear in the browser map list. Use **Generate factory map** for live random topologies (UI-capped for readability). The full **n ≥ 1000** suite remains in `EnvironmentFactory.largeSuite()` / `Environments.large()` for paper experiments and unit tests.
 
 ---
 

@@ -65,10 +65,11 @@
 </head>
 <body>
   <header>
-    <h1>Java-backed visual demo</h1>
+    <h1>Truck Refueling — unified visual demo</h1>
     <p>
-      Edit station prices below (or in <code>demo/config.json</code> / <code>demo/maps.json</code>),
-      then <strong>Restart</strong> — Java rebuilds the map and A* finds a new plan.
+      JSON maps, research environments, and <strong>EnvironmentFactory</strong> topologies in one project.
+      Edit prices / truck settings, or generate a new factory map, then <strong>Restart</strong> —
+      Java rebuilds the world and A* finds a new plan.
     </p>
   </header>
 
@@ -87,6 +88,22 @@
         <button id="start">Restart (apply prices)</button>
         <button id="next" class="primary" disabled>Next →</button>
         <span id="meta" style="margin-left:auto;color:var(--muted);font-size:0.88rem"></span>
+      </div>
+      <div class="toolbar" style="margin-top:-2px">
+        <span style="font-size:0.85rem;font-weight:650">Factory</span>
+        <label>topology
+          <select id="factoryTopology">
+            <option value="random">random</option>
+            <option value="CHAIN">CHAIN</option>
+            <option value="STAR">STAR</option>
+            <option value="GRID">GRID</option>
+            <option value="RING">RING</option>
+            <option value="RANDOM_SPARSE">RANDOM_SPARSE</option>
+          </select>
+        </label>
+        <label>nodes <input id="factoryNodes" type="number" min="4" max="48" value="20" style="width:64px" /></label>
+        <button id="genFactory" type="button">Generate factory map</button>
+        <span id="factoryHint" class="hint" style="margin:0"></span>
       </div>
       <svg class="map" id="map" viewBox="0 0 720 480"></svg>
       <div class="legend">
@@ -145,9 +162,10 @@ let step = 0;
 let mapsById = {};
 
 async function boot() {
-  const [sc, maps] = await Promise.all([
+  const [sc, maps, info] = await Promise.all([
     fetch(API + "/api/scenarios").then(r => r.json()),
-    fetch(API + "/api/maps").then(r => r.json())
+    fetch(API + "/api/maps").then(r => r.json()),
+    fetch(API + "/api/factory/info").then(r => r.json()).catch(() => null)
   ]);
   for (const m of maps.maps) mapsById[m.id] = m;
 
@@ -170,7 +188,47 @@ async function boot() {
   };
   fillPriceEditors(currentMapId());
   fillTruckEditors(currentMapId());
-  document.getElementById("status").textContent = "Backend reachable. Edit prices/fuel/budget, then Restart.";
+
+  if (info) {
+    document.getElementById("factoryNodes").max = info.demoMaxNodes || 48;
+    const large = (info.largeSuite || []).map(e => `${e.id} (n=${e.nodes})`).join(", ");
+    document.getElementById("factoryHint").textContent =
+      `UI caps at ${info.demoMaxNodes} nodes · paper large suite: ${large || "(none)"}`;
+  }
+  document.getElementById("status").textContent =
+    `Backend reachable · ${Object.keys(mapsById).length} maps (JSON + research + factory).`;
+}
+
+async function generateFactoryMap() {
+  hideErr();
+  const topology = document.getElementById("factoryTopology").value;
+  const nodes = Number(document.getElementById("factoryNodes").value);
+  const seed = Math.floor(Math.random() * 100000);
+  const res = await fetch(API + "/api/factory/random", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ topology, nodes, seed })
+  });
+  const data = await res.json();
+  if (data.error) return showErr(data.error);
+  const map = data.map;
+  mapsById[map.id] = map;
+
+  const sel = document.getElementById("scenario");
+  let opt = [...sel.options].find(o => o.dataset.mapId === map.id);
+  if (!opt) {
+    opt = document.createElement("option");
+    opt.value = data.scenarioId || ("live-" + map.id);
+    opt.dataset.mapId = map.id;
+    sel.appendChild(opt);
+  }
+  opt.textContent = map.title;
+  sel.value = opt.value;
+  fillPriceEditors(map.id);
+  fillTruckEditors(map.id);
+  document.getElementById("status").textContent =
+    `Generated ${map.title} (${map.stations.length} nodes, seed ${seed}). Click Restart to run.`;
+  if (data.note) document.getElementById("factoryHint").textContent = data.note;
 }
 
 function currentMapId() {
@@ -296,6 +354,10 @@ function draw(f) {
     html += `<text class="edge-label" x="${mx + 4}" y="${my - 4}">${e.km}</text>`;
   }
   const offline = new Set(f.offline || []);
+  const nStations = graph.stations.length;
+  const radius = nStations > 30 ? 14 : nStations > 18 ? 20 : 32;
+  const fontMain = nStations > 30 ? 8 : 12;
+  const fontPrice = nStations > 30 ? 7 : 10;
   for (const s of graph.stations) {
     const isOff = offline.has(s.id);
     const here = f.locId === s.id;
@@ -305,15 +367,15 @@ function draw(f) {
     if (target && !isOff) { fill = "#e8f8ee"; stroke = "#1b7f4a"; sw = 3.5; }
     if (isOff) { fill = "#f3d1cf"; stroke = "#b42318"; sw = 3.5; }
     if (here) { fill = "#dce8ff"; stroke = "#0b5fff"; sw = 4; }
-    html += `<circle cx="${s.x}" cy="${s.y}" r="32" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
-    html += `<text class="node-label" text-anchor="middle" x="${s.x}" y="${s.y - 2}">${s.name}</text>`;
+    html += `<circle cx="${s.x}" cy="${s.y}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+    html += `<text class="node-label" text-anchor="middle" x="${s.x}" y="${s.y - 2}" style="font-size:${fontMain}px">${s.name}</text>`;
     if (s.sells) {
-      html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + 14}">${isOff ? "BLOWN" : "$" + s.price + "/L"}</text>`;
+      html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + Math.max(10, radius * 0.45)}" style="font-size:${fontPrice}px">${isOff ? "BLOWN" : "$" + s.price + "/L"}</text>`;
     } else {
-      html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + 14}">no fuel</text>`;
+      html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + Math.max(10, radius * 0.45)}" style="font-size:${fontPrice}px">no fuel</text>`;
     }
-    if (target && !isOff && !here) {
-      html += `<text class="badge-opt" text-anchor="middle" x="${s.x}" y="${s.y + 44}">A* TARGET</text>`;
+    if (target && !isOff && !here && nStations <= 30) {
+      html += `<text class="badge-opt" text-anchor="middle" x="${s.x}" y="${s.y + radius + 12}">A* TARGET</text>`;
     }
   }
   if (byId[f.locId]) {
@@ -338,6 +400,7 @@ function hideErr() {
 
 document.getElementById("start").onclick = () => startSession().catch(e => showErr(String(e)));
 document.getElementById("next").onclick = () => nextStep().catch(e => showErr(String(e)));
+document.getElementById("genFactory").onclick = () => generateFactoryMap().catch(e => showErr(String(e)));
 window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight" || e.key === "n") document.getElementById("next").click();
 });
