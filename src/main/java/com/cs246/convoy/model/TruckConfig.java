@@ -30,7 +30,12 @@ public final class TruckConfig {
     public int fuelFor(int km) { return km * kmPerLiter; }
 
     public Builder toBuilder() {
-        return new Builder();
+        return new Builder()
+                .tankCapacity(tankCapacity)
+                .startFuel(startFuel)
+                .budget(budget)
+                .kmPerLiter(kmPerLiter)
+                .fuelStep(fuelStep);
     }
 
     public static final class Builder {
