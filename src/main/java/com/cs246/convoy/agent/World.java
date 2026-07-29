@@ -115,8 +115,8 @@ public final class World {
             boolean fail = r < outageProb;
             if (fail) destroyed.add(id);
             rolls.add(new TickRoll(id, r, fail,
-                    fail ? ("roll=" + round3(r) + " < p=" + outageProb + " → BLOWN")
-                         : ("roll=" + round3(r) + " ≥ p=" + outageProb + " → survives")));
+                    fail ? ("roll=" + round3(r) + " < p=" + outageProb + " -> BLOWN")
+                         : ("roll=" + round3(r) + " >= p=" + outageProb + " -> survives")));
         }
         lastTickRolls = List.copyOf(rolls);
     }

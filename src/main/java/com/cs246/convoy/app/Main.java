@@ -27,7 +27,7 @@ public final class Main {
     public static void main(String[] args) {
         title("TRUCK REFUELING PROBLEM  |  Informed A* + Online Replanning");
         System.out.println(" Fill the tank at minimum cost in a stochastic world where stations can");
-        System.out.println(" go offline after any movement step. Deterministic search — no MDP.");
+        System.out.println(" go offline after any movement step. Deterministic search - no MDP.");
 
         scene1_plan();
         scene2_midMissionOutage();
@@ -99,7 +99,7 @@ public final class Main {
                 new ConsoleLogger(false));
         System.out.println();
         System.out.println("  RESULT: " + (plan == null
-                ? "NO PLAN — cheapest fill costs $20, which exceeds the $15 budget."
+                ? "NO PLAN - cheapest fill costs $20, which exceeds the $15 budget."
                 : "plan found (unexpected)"));
     }
 

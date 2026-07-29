@@ -174,7 +174,7 @@ public final class SteppingSimulator {
         if (!changed) {
             text = "World.tick() ran (Java). Offline set unchanged.";
         } else {
-            text = "World.tick() ran (Java). Offline set updated — see probability rolls.";
+            text = "World.tick() ran (Java). Offline set updated - see probability rolls.";
             tone = "outage";
         }
 
