@@ -114,6 +114,7 @@ class ConvoyTest {
         assertEquals(20, optimal(Environments.star()));
         assertEquals(30, optimal(Environments.flatPrices()));
         assertEquals(28, optimal(Environments.distantCheap()));
+        assertEquals(18, optimal(Environments.complexHub()));
     }
 
     @Test

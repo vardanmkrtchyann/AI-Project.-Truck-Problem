@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 
@@ -29,12 +30,16 @@ import java.util.Set;
  */
 public final class World {
 
+    /** One probability / script decision from the most recent {@link #tick()}. */
+    public record TickRoll(int stationId, double roll, boolean failed, String detail) { }
+
     private final Set<Integer> destroyed = new HashSet<>();
     private final List<Integer> candidates;      // stations that may fail
     private final double outageProb;             // per-station probability, per movement step
     private final int maxDestroyed;              // G: cap on total failures
     private final Random rng;                     // null unless stochastic
     private final Deque<Set<Integer>> schedule;   // null unless scripted
+    private List<TickRoll> lastTickRolls = List.of();
 
     private World(Collection<Integer> initialDestroyed, Collection<Integer> candidates,
                   double outageProb, int maxDestroyed, Random rng, Deque<Set<Integer>> schedule) {
@@ -70,17 +75,53 @@ public final class World {
         return Collections.unmodifiableSet(new HashSet<>(destroyed));
     }
 
+    /** Diagnostics from the most recent {@link #tick()} (empty before any tick). */
+    public List<TickRoll> lastTickRolls() {
+        return lastTickRolls;
+    }
+
+    public double outageProb() { return outageProb; }
+
+    public int maxDestroyed() { return maxDestroyed; }
+
     /** Advance the world by one movement step, possibly taking more stations offline. */
     public void tick() {
+        List<TickRoll> rolls = new ArrayList<>();
         if (schedule != null) {                       // scripted
-            if (!schedule.isEmpty()) destroyed.addAll(schedule.pollFirst());
+            Set<Integer> wave = schedule.isEmpty() ? Set.of() : schedule.pollFirst();
+            for (int id : wave) {
+                boolean neu = destroyed.add(id);
+                rolls.add(new TickRoll(id, Double.NaN, neu,
+                        neu ? "scripted FAIL this tick" : "already offline"));
+            }
+            lastTickRolls = List.copyOf(rolls);
             return;
         }
-        if (rng == null) return;                      // fixed: nothing changes
-        for (int id : candidates) {                   // stochastic
-            if (destroyed.size() >= maxDestroyed) break;
-            if (destroyed.contains(id)) continue;
-            if (rng.nextDouble() < outageProb) destroyed.add(id);
+        if (rng == null) {                            // fixed: nothing changes
+            lastTickRolls = List.of();
+            return;
         }
+        for (int id : candidates) {                   // stochastic
+            if (destroyed.size() >= maxDestroyed) {
+                rolls.add(new TickRoll(id, Double.NaN, false,
+                        "skipped (already at G=" + maxDestroyed + ")"));
+                continue;
+            }
+            if (destroyed.contains(id)) {
+                rolls.add(new TickRoll(id, Double.NaN, false, "already offline"));
+                continue;
+            }
+            double r = rng.nextDouble();
+            boolean fail = r < outageProb;
+            if (fail) destroyed.add(id);
+            rolls.add(new TickRoll(id, r, fail,
+                    fail ? ("roll=" + round3(r) + " < p=" + outageProb + " → BLOWN")
+                         : ("roll=" + round3(r) + " ≥ p=" + outageProb + " → survives")));
+        }
+        lastTickRolls = List.copyOf(rolls);
+    }
+
+    private static String round3(double r) {
+        return String.format(Locale.US, "%.3f", r);
     }
 }

@@ -117,6 +117,8 @@ probabilities up front.
 truck-refueling-problem/
 ├── pom.xml
 ├── README.md
+├── demo/
+│   └── visual-demo.html          # UI for the step-by-step browser demo
 └── src/
     ├── main/java/com/cs246/convoy/
     │   ├── model/      Station, RoadNetwork, TruckConfig, State
@@ -124,8 +126,9 @@ truck-refueling-problem/
     │   ├── search/     Heuristic, MinPriceHeuristic, AStarPlanner
     │   ├── agent/      World (stochastic environment), OnlineReplanningAgent
     │   ├── log/        DecisionLogger, ConsoleLogger
-    │   ├── scenario/   Scenarios (demo map + truck config)
-    │   └── app/        Main (presentation demo)
+    │   ├── scenario/   Scenarios + Environments (maps used in demos/experiments)
+    │   ├── demo/       DemoServer + SteppingSimulator (visual demo backend)
+    │   └── app/        Main (console presentation demo), ExperimentRunner
     └── test/java/com/cs246/convoy/
         └── ConvoyTest.java
 ```
@@ -134,27 +137,105 @@ truck-refueling-problem/
 
 ## How to run
 
-**Requirements:** JDK 17+ (Maven optional)
+**Requirements:** JDK 17+  
+Maven is optional. On Windows, if `java` / `javac` are not on your PATH, use your JDK `bin` folder (example below).
 
-### With Maven
+### 1) Visual demo (recommended for presentations)
 
-```bash
-mvn test          # run unit tests
-mvn exec:java     # run the presentation demo
-```
+This opens a browser UI. Each **Next** click talks to the **Java backend** (real A\* + `World.tick()` with probability rolls). **Restart** starts a new run (new seed by default) using the prices shown in the UI.
 
-### Without Maven (PowerShell)
+**Editable config files** (in `demo/`):
+
+| File | What you change |
+|------|-----------------|
+| `maps.json` | Map layout: stations, edges, default prices, fuel/budget |
+| `config.json` | Default map, default `p`, price overrides, truck overrides (`tankCapacity`, `startFuel`, `budget`) |
+
+After editing those files, restart `DemoServer` and refresh the browser.  
+You can also change **prices, tank capacity, start fuel, and budget in the UI**, then click **Restart (apply prices)** — no file edit needed.
+
+From the project root `truck-refueling-problem/`:
+
+**PowerShell (no Maven):**
 
 ```powershell
-$jdk = "C:\Users\varda\.jdks\ms-17.0.19\bin"   # adjust path if needed
+# adjust JDK path if needed
+$jdk = "C:\Users\varda\.jdks\ms-17.0.19\bin"
+
+# compile
 $srcs = (Get-ChildItem -Recurse src\main\java -Filter *.java).FullName
-& "$jdk\javac.exe" -d out $srcs
-& "$jdk\java.exe" -cp out com.cs246.convoy.app.Main
+& "$jdk\javac.exe" -d target\classes $srcs
+
+# start the demo server (keep this terminal open)
+& "$jdk\java.exe" -cp target\classes com.cs246.convoy.demo.DemoServer
+```
+
+Then open in your browser:
+
+**http://localhost:8080/**
+
+Do **not** open `demo/visual-demo.html` as a local file (`file://…`). It must be served by `DemoServer` so the API works.
+
+**What to do in the UI**
+
+1. Pick a map (Grid town / Small hub / Tiny triangle)
+2. Set outage probability `p` (e.g. `0.3` or `0.4`)
+3. Click **Restart (new run)** — same map, fresh random outages
+4. Click **Next →** repeatedly to step through plan → drive → probability tick → replan → buy
+
+Keyboard: `→` or `n` = Next.
+
+**With Maven** (if installed):
+
+```bash
+mvn -q compile
+mvn -q exec:java -Dexec.mainClass=com.cs246.convoy.demo.DemoServer
+```
+
+Then open http://localhost:8080/
+
+---
+
+### 2) Console presentation demo
+
+Prints the classic 4 scenes to the terminal (optimal plan, mid-mission outage, stochastic seeds, infeasible budget).
+
+```powershell
+$jdk = "C:\Users\varda\.jdks\ms-17.0.19\bin"
+$srcs = (Get-ChildItem -Recurse src\main\java -Filter *.java).FullName
+& "$jdk\javac.exe" -d target\classes $srcs
+& "$jdk\java.exe" -cp target\classes com.cs246.convoy.app.Main
+```
+
+Or with Maven:
+
+```bash
+mvn exec:java
 ```
 
 ---
 
-## Demo scenarios (what you will see)
+### 3) Unit tests
+
+```bash
+mvn test
+```
+
+Without Maven, compile tests against JUnit 5 jars from your local `.m2` repository (or use an IDE’s JUnit runner on `ConvoyTest`).
+
+---
+
+### 4) Batch experiments (optional)
+
+Prints CSV-style stats used for the report analysis:
+
+```powershell
+& "$jdk\java.exe" -cp target\classes com.cs246.convoy.app.ExperimentRunner
+```
+
+---
+
+## Console demo scenes (what `Main` prints)
 
 | Scene | Setup | Expected result |
 |-------|--------|-----------------|

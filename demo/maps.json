@@ -1,0 +1,74 @@
+{
+  "maps": [
+    {
+      "id": "grid",
+      "title": "Grid town - 10 stations (random outages)",
+      "tankCapacity": 35,
+      "startFuel": 24,
+      "budget": 160,
+      "maxOutages": 4,
+      "stations": [
+        {"id": 0, "name": "Start", "sells": false, "price": 0, "x": 50, "y": 230},
+        {"id": 1, "name": "A", "sells": true, "price": 4, "x": 200, "y": 80},
+        {"id": 2, "name": "B", "sells": true, "price": 3, "x": 380, "y": 80},
+        {"id": 3, "name": "C", "sells": true, "price": 5, "x": 560, "y": 80},
+        {"id": 4, "name": "D", "sells": true, "price": 2, "x": 200, "y": 230},
+        {"id": 5, "name": "E", "sells": true, "price": 1, "x": 380, "y": 230},
+        {"id": 6, "name": "F", "sells": true, "price": 3, "x": 560, "y": 230},
+        {"id": 7, "name": "G", "sells": true, "price": 4, "x": 200, "y": 380},
+        {"id": 8, "name": "H", "sells": true, "price": 2, "x": 380, "y": 380},
+        {"id": 9, "name": "I", "sells": true, "price": 5, "x": 560, "y": 380}
+      ],
+      "edges": [
+        {"a": 0, "b": 1, "km": 4}, {"a": 0, "b": 4, "km": 5},
+        {"a": 1, "b": 2, "km": 4}, {"a": 2, "b": 3, "km": 4},
+        {"a": 1, "b": 4, "km": 4}, {"a": 2, "b": 5, "km": 4}, {"a": 3, "b": 6, "km": 4},
+        {"a": 4, "b": 5, "km": 4}, {"a": 5, "b": 6, "km": 4},
+        {"a": 4, "b": 7, "km": 4}, {"a": 5, "b": 8, "km": 4}, {"a": 6, "b": 9, "km": 4},
+        {"a": 7, "b": 8, "km": 4}, {"a": 8, "b": 9, "km": 4},
+        {"a": 3, "b": 9, "km": 6}
+      ]
+    },
+    {
+      "id": "hub",
+      "title": "Small hub - 6 stations (random outages)",
+      "tankCapacity": 30,
+      "startFuel": 22,
+      "budget": 100,
+      "maxOutages": 3,
+      "stations": [
+        {"id": 0, "name": "Start", "sells": false, "price": 0, "x": 70, "y": 230},
+        {"id": 1, "name": "Hub", "sells": true, "price": 5, "x": 260, "y": 230},
+        {"id": 2, "name": "C", "sells": true, "price": 1, "x": 480, "y": 70},
+        {"id": 3, "name": "D", "sells": true, "price": 2, "x": 560, "y": 180},
+        {"id": 4, "name": "B", "sells": true, "price": 3, "x": 560, "y": 300},
+        {"id": 5, "name": "E", "sells": true, "price": 4, "x": 480, "y": 400}
+      ],
+      "edges": [
+        {"a": 0, "b": 1, "km": 5},
+        {"a": 1, "b": 2, "km": 5}, {"a": 1, "b": 3, "km": 5}, {"a": 1, "b": 4, "km": 5}, {"a": 1, "b": 5, "km": 6},
+        {"a": 2, "b": 3, "km": 4}, {"a": 3, "b": 4, "km": 4}, {"a": 4, "b": 5, "km": 4}
+      ]
+    },
+    {
+      "id": "triangle",
+      "title": "Tiny triangle - 4 stations (random outages)",
+      "tankCapacity": 30,
+      "startFuel": 20,
+      "budget": 100,
+      "maxOutages": 2,
+      "stations": [
+        {"id": 0, "name": "Start", "sells": false, "price": 0, "x": 80, "y": 210},
+        {"id": 1, "name": "A", "sells": true, "price": 3, "x": 280, "y": 210},
+        {"id": 2, "name": "B", "sells": true, "price": 1, "x": 500, "y": 90},
+        {"id": 3, "name": "C", "sells": true, "price": 2, "x": 500, "y": 330}
+      ],
+      "edges": [
+        {"a": 0, "b": 1, "km": 5},
+        {"a": 1, "b": 2, "km": 5},
+        {"a": 1, "b": 3, "km": 5},
+        {"a": 3, "b": 2, "km": 5}
+      ]
+    }
+  ]
+}

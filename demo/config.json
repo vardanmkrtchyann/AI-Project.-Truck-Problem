@@ -1,0 +1,22 @@
+{
+  "defaultMapId": "grid",
+  "defaultP": 0.4,
+  "comment": "Edit prices / truck numbers here for quick testing. UI overrides still win when you change values in the browser and click Restart.",
+  "priceOverrides": {
+    "grid": {
+      "E": 1,
+      "F": 3
+    },
+    "hub": {},
+    "triangle": {}
+  },
+  "truckOverrides": {
+    "grid": {
+      "tankCapacity": 35,
+      "startFuel": 24,
+      "budget": 160
+    },
+    "hub": {},
+    "triangle": {}
+  }
+}

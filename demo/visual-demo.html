@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Truck Refueling — Java-backed demo</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1a1a1a; --muted: #5c5c5c; --panel: #fffdf8;
+      --line: #c8c2b4; --accent: #0b5fff; --good: #1b7f4a; --warn: #b45309; --bad: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+    header { padding: 14px 22px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
+    header h1 { margin: 0 0 4px; font-size: 1.2rem; }
+    header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 14px; padding: 14px 22px 22px; }
+    @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    select, button, input { font: inherit; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .banner {
+      display: none; margin-bottom: 10px; padding: 10px 12px; border-radius: 8px;
+      background: #fde8e8; color: #7f1d1d; border: 1px solid #f5c2c2; font-size: 0.9rem;
+    }
+    .banner.show { display: block; }
+    .okbanner {
+      margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; font-size: 0.85rem;
+      background: #e8f5ee; color: #14532d; border: 1px solid #b7e0c5;
+    }
+    svg.map { width: 100%; height: auto; display: block; background: #faf8f3; border-radius: 8px; border: 1px solid var(--line); }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
+    .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 2px solid #333; }
+    .panel h2 { margin: 10px 0 6px; font-size: 0.95rem; }
+    .panel h2:first-child { margin-top: 0; }
+    .event { font-size: 0.92rem; line-height: 1.45; min-height: 4.5em; margin-bottom: 10px; padding: 10px 12px; background: #f7f4ee; border-radius: 8px; border-left: 4px solid var(--accent); }
+    .event.outage { border-left-color: var(--bad); }
+    .event.replan { border-left-color: var(--warn); }
+    .event.goal { border-left-color: var(--good); }
+    .event.roll { border-left-color: #6b21a8; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+    .stat { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+    .stat .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .stat .v { font-size: 1.05rem; font-weight: 650; margin-top: 2px; }
+    .box { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; background: #fcfbf8; white-space: pre-wrap; margin-bottom: 8px; min-height: 52px; }
+    .hint { font-size: 0.82rem; color: var(--muted); }
+    .node-label { font-size: 12px; font-weight: 700; fill: var(--ink); }
+    .price { font-size: 10px; fill: var(--muted); }
+    .edge-label { font-size: 10px; fill: var(--muted); }
+    .badge-opt { font-size: 9px; font-weight: 700; fill: var(--good); }
+    .prices {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+      margin-bottom: 8px; max-height: 180px; overflow: auto;
+    }
+    .prices label {
+      display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem; color: var(--muted);
+      border: 1px solid var(--line); border-radius: 6px; padding: 6px;
+    }
+    .prices input { width: 100%; padding: 4px 6px; }
+    .prices .nm { font-weight: 700; color: var(--ink); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Java-backed visual demo</h1>
+    <p>
+      Edit station prices below (or in <code>demo/config.json</code> / <code>demo/maps.json</code>),
+      then <strong>Restart</strong> — Java rebuilds the map and A* finds a new plan.
+    </p>
+  </header>
+
+  <div class="layout">
+    <section class="card">
+      <div id="err" class="banner"></div>
+      <div class="okbanner" id="status">Connecting to backend…</div>
+      <div class="toolbar">
+        <label>Map <select id="scenario"></select></label>
+        <label>p <input id="p" type="number" min="0" max="1" step="0.1" value="0.4" style="width:64px" /></label>
+        <label>seed <input id="seed" type="number" value="7" style="width:70px" /></label>
+        <label style="font-size:0.85rem;color:var(--muted)">
+          <input id="freshSeed" type="checkbox" checked />
+          new random seed on Restart
+        </label>
+        <button id="start">Restart (apply prices)</button>
+        <button id="next" class="primary" disabled>Next →</button>
+        <span id="meta" style="margin-left:auto;color:var(--muted);font-size:0.88rem"></span>
+      </div>
+      <svg class="map" id="map" viewBox="0 0 720 480"></svg>
+      <div class="legend">
+        <span><i class="swatch" style="background:#fff;border-color:#333"></i>Online</span>
+        <span><i class="swatch" style="background:#f3d1cf;border-color:#b42318"></i>Blown</span>
+        <span><i class="swatch" style="background:#dce8ff;border-color:#0b5fff"></i>Truck</span>
+        <span><i class="swatch" style="background:#e8f8ee;border-color:#1b7f4a"></i>A* target</span>
+      </div>
+    </section>
+
+    <aside class="card panel">
+      <h2>Truck / mission</h2>
+      <div class="stats" style="margin-bottom:10px">
+        <div class="stat">
+          <div class="k">Tank capacity (L)</div>
+          <input id="tankCapacity" type="number" min="1" step="1" style="width:100%;margin-top:4px" />
+        </div>
+        <div class="stat">
+          <div class="k">Start fuel (L)</div>
+          <input id="startFuel" type="number" min="0" step="1" style="width:100%;margin-top:4px" />
+        </div>
+        <div class="stat">
+          <div class="k">Budget ($)</div>
+          <input id="budget" type="number" min="0" step="1" style="width:100%;margin-top:4px" />
+        </div>
+      </div>
+
+      <h2>Station prices ($/L)</h2>
+      <div class="prices" id="priceEditors"></div>
+      <p class="hint" style="margin-top:0">Change E to 4 and F to 1, then Restart — cheapest target should flip.</p>
+
+      <h2 id="phase">—</h2>
+      <div class="event" id="event">Start a session.</div>
+      <div class="stats">
+        <div class="stat"><div class="k">Location</div><div class="v" id="loc">—</div></div>
+        <div class="stat"><div class="k">Fuel</div><div class="v" id="fuel">—</div></div>
+        <div class="stat"><div class="k">Spent / Budget</div><div class="v" id="money">—</div></div>
+        <div class="stat"><div class="k">Replans</div><div class="v" id="replans">—</div></div>
+      </div>
+      <h2>Probability rolls (Java World.tick)</h2>
+      <div class="box" id="rolls">(none)</div>
+      <h2>Current plan (from Java A*)</h2>
+      <div class="box" id="plan">(none)</div>
+      <p class="hint">
+        File defaults: edit <code>demo/maps.json</code> (layout/edges) or <code>demo/config.json</code> (price overrides),
+        restart <code>DemoServer</code>, refresh the page.
+      </p>
+    </aside>
+  </div>
+
+<script>
+const API = "";
+let sessionId = null;
+let graph = null;
+let step = 0;
+let mapsById = {};
+
+async function boot() {
+  const [sc, maps] = await Promise.all([
+    fetch(API + "/api/scenarios").then(r => r.json()),
+    fetch(API + "/api/maps").then(r => r.json())
+  ]);
+  for (const m of maps.maps) mapsById[m.id] = m;
+
+  const sel = document.getElementById("scenario");
+  sel.innerHTML = "";
+  for (const s of sc.scenarios) {
+    const o = document.createElement("option");
+    o.value = s.id;
+    o.textContent = s.title;
+    o.dataset.mapId = s.mapId;
+    sel.appendChild(o);
+  }
+  const def = sc.defaultMapId || "grid";
+  if ([...sel.options].some(o => o.value === "live-" + def)) sel.value = "live-" + def;
+  if (sc.defaultP != null) document.getElementById("p").value = sc.defaultP;
+
+  sel.onchange = () => {
+    fillPriceEditors(currentMapId());
+    fillTruckEditors(currentMapId());
+  };
+  fillPriceEditors(currentMapId());
+  fillTruckEditors(currentMapId());
+  document.getElementById("status").textContent = "Backend reachable. Edit prices/fuel/budget, then Restart.";
+}
+
+function currentMapId() {
+  const opt = document.getElementById("scenario").selectedOptions[0];
+  return (opt && opt.dataset.mapId) || "grid";
+}
+
+function fillTruckEditors(mapId) {
+  const map = mapsById[mapId];
+  if (!map) return;
+  document.getElementById("tankCapacity").value = map.tankCapacity;
+  document.getElementById("startFuel").value = map.startFuel;
+  document.getElementById("budget").value = map.budget;
+}
+
+function fillPriceEditors(mapId) {
+  const map = mapsById[mapId];
+  const box = document.getElementById("priceEditors");
+  box.innerHTML = "";
+  if (!map) return;
+  for (const st of map.stations) {
+    if (!st.sells) continue;
+    const lab = document.createElement("label");
+    lab.innerHTML = `<span class="nm">${st.name}</span>
+      <input type="number" min="1" step="1" data-station="${st.name}" value="${st.price}" />`;
+    box.appendChild(lab);
+  }
+}
+
+function readPricesFromUi() {
+  const prices = {};
+  document.querySelectorAll("#priceEditors input[data-station]").forEach(inp => {
+    prices[inp.dataset.station] = Number(inp.value);
+  });
+  return prices;
+}
+
+function maybeRandomizeSeed() {
+  if (document.getElementById("freshSeed").checked) {
+    const seed = Math.floor(Math.random() * 100000);
+    document.getElementById("seed").value = String(seed);
+    return seed;
+  }
+  return Number(document.getElementById("seed").value);
+}
+
+async function startSession() {
+  hideErr();
+  const scenario = document.getElementById("scenario").value;
+  const mapId = currentMapId();
+  const seed = maybeRandomizeSeed();
+  const p = Number(document.getElementById("p").value);
+  const prices = readPricesFromUi();
+  const tankCapacity = Number(document.getElementById("tankCapacity").value);
+  const startFuel = Number(document.getElementById("startFuel").value);
+  const budget = Number(document.getElementById("budget").value);
+
+  const body = { scenario, mapId, p, seed, prices, tankCapacity, startFuel, budget };
+  const res = await fetch(API + "/api/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.error) return showErr(data.error);
+  sessionId = data.sessionId;
+  graph = data.graph;
+  // keep editors in sync with what the backend actually used
+  if (graph && graph.stations) {
+    for (const st of graph.stations) {
+      if (!st.sells) continue;
+      const inp = document.querySelector(`#priceEditors input[data-station="${st.name}"]`);
+      if (inp) inp.value = st.price;
+    }
+  }
+  step = 0;
+  document.getElementById("status").textContent =
+    `Session ${sessionId} · map ${data.mapId || data.envId} · p=${p} · seed=${seed} · ` +
+    `tank ${tankCapacity}L · start ${startFuel}L · budget $${budget}`;
+  document.getElementById("next").disabled = false;
+  render(data.frame);
+}
+
+async function nextStep() {
+  if (!sessionId) return;
+  hideErr();
+  const res = await fetch(API + `/api/session/${sessionId}/next`, { method: "POST" });
+  const data = await res.json();
+  if (data.error) return showErr(data.error);
+  step++;
+  render(data.frame);
+  if (data.frame.finished) document.getElementById("next").disabled = true;
+}
+
+function render(f) {
+  document.getElementById("meta").textContent = `Backend step #${step}` + (f.finished ? " · done" : "");
+  document.getElementById("phase").textContent = f.phase;
+  const ev = document.getElementById("event");
+  ev.textContent = f.text;
+  ev.className = "event " + (f.tone || "");
+  document.getElementById("loc").textContent = f.locName;
+  document.getElementById("fuel").textContent = `${f.fuel} L / ${f.capacity} L`;
+  document.getElementById("money").textContent = `$${f.spent} / $${f.budget}`;
+  document.getElementById("replans").textContent = String(f.replans);
+  document.getElementById("plan").textContent = (f.planLines || []).join("\n") || "(none)";
+  document.getElementById("rolls").textContent = (f.rollLines && f.rollLines.length)
+    ? f.rollLines.join("\n") : "(no tick on this step)";
+  draw(f);
+}
+
+function draw(f) {
+  if (!graph) return;
+  const byId = Object.fromEntries(graph.stations.map(s => [s.id, s]));
+  let html = "";
+  if (f.nextHopId != null && byId[f.locId] && byId[f.nextHopId]) {
+    const A = byId[f.locId], B = byId[f.nextHopId];
+    html += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#0b5fff" stroke-width="4" stroke-dasharray="8 6" opacity="0.85"/>`;
+  }
+  for (const e of graph.edges) {
+    const A = byId[e.a], B = byId[e.b];
+    const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    html += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#9a9488" stroke-width="2.5"/>`;
+    html += `<text class="edge-label" x="${mx + 4}" y="${my - 4}">${e.km}</text>`;
+  }
+  const offline = new Set(f.offline || []);
+  for (const s of graph.stations) {
+    const isOff = offline.has(s.id);
+    const here = f.locId === s.id;
+    const target = f.targetId === s.id;
+    let fill = s.sells ? "#fff" : "#ece8df";
+    let stroke = "#333", sw = 2.5;
+    if (target && !isOff) { fill = "#e8f8ee"; stroke = "#1b7f4a"; sw = 3.5; }
+    if (isOff) { fill = "#f3d1cf"; stroke = "#b42318"; sw = 3.5; }
+    if (here) { fill = "#dce8ff"; stroke = "#0b5fff"; sw = 4; }
+    html += `<circle cx="${s.x}" cy="${s.y}" r="32" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+    html += `<text class="node-label" text-anchor="middle" x="${s.x}" y="${s.y - 2}">${s.name}</text>`;
+    if (s.sells) {
+      html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + 14}">${isOff ? "BLOWN" : "$" + s.price + "/L"}</text>`;
+    } else {
+      html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + 14}">no fuel</text>`;
+    }
+    if (target && !isOff && !here) {
+      html += `<text class="badge-opt" text-anchor="middle" x="${s.x}" y="${s.y + 44}">A* TARGET</text>`;
+    }
+  }
+  if (byId[f.locId]) {
+    const n = byId[f.locId];
+    html += `<g transform="translate(${n.x + 38},${n.y - 40})">
+      <rect x="0" y="8" width="34" height="16" rx="3" fill="#111"/>
+      <rect x="22" y="2" width="14" height="10" rx="2" fill="#333"/>
+      <circle cx="8" cy="26" r="4" fill="#444"/><circle cx="26" cy="26" r="4" fill="#444"/>
+    </g>`;
+  }
+  document.getElementById("map").innerHTML = html;
+}
+
+function showErr(msg) {
+  const el = document.getElementById("err");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+function hideErr() {
+  document.getElementById("err").classList.remove("show");
+}
+
+document.getElementById("start").onclick = () => startSession().catch(e => showErr(String(e)));
+document.getElementById("next").onclick = () => nextStep().catch(e => showErr(String(e)));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === "n") document.getElementById("next").click();
+});
+
+boot().catch(() => showErr("Cannot reach Java DemoServer. Run it from the project root."));
+</script>
+</body>
+</html>

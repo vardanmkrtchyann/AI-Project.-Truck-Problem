@@ -29,7 +29,7 @@ public final class Environments {
 
     /** All environments used in the report's comparative study. */
     public static List<Env> all() {
-        return List.of(triangle(), chain(), star(), flatPrices(), distantCheap());
+        return List.of(triangle(), chain(), star(), flatPrices(), distantCheap(), complexHub());
     }
 
     /**
@@ -127,6 +127,111 @@ public final class Environments {
         return new Env("E5-distant", "Distant cheap + tight start fuel",
                 "FarCheap=$1 is attractive but expensive to reach; startFuel=16.",
                 net, List.of(NEAR, MID, FAR), truck(30, 16, 150), 2);
+    }
+
+    /**
+     * E6 — Complex hub used by the visual demo. C ($1) is optimal when all online; D ($2) is next.
+     * <pre>Start — Hub($5) — {C($1), D($2), B($3), E($4)} with leaf links</pre>
+     */
+    public static Env complexHub() {
+        int START = 0, HUB = 1, C = 2, D = 3, B = 4, E = 5;
+        RoadNetwork net = new RoadNetwork()
+                .addStation(Station.nonSelling(START, "Start"))
+                .addStation(Station.selling(HUB, "Hub", 5))
+                .addStation(Station.selling(C, "C", 1))
+                .addStation(Station.selling(D, "D", 2))
+                .addStation(Station.selling(B, "B", 3))
+                .addStation(Station.selling(E, "E", 4))
+                .addEdge(START, HUB, 5)
+                .addEdge(HUB, C, 5).addEdge(HUB, D, 5).addEdge(HUB, B, 5).addEdge(HUB, E, 6)
+                .addEdge(C, D, 4).addEdge(D, B, 4).addEdge(B, E, 4)
+                .setStart(START);
+        return new Env("E6-complex", "Complex hub (C optimal)",
+                "C=$1 is cheapest; if C blows up, next-best is usually D=$2.",
+                net, List.of(HUB, C, D, B, E), truck(30, 22, 100), 3);
+    }
+
+    /**
+     * E7 — City ring with 10 nodes (Start + 9 sellers). Cheap depot is across town.
+     * Outages force longer detours and fallback prices.
+     */
+    public static Env cityRing() {
+        int S = 0, N = 1, NE = 2, E = 3, SE = 4, SO = 5, SW = 6, W = 7, NW = 8, CTR = 9;
+        RoadNetwork net = new RoadNetwork()
+                .addStation(Station.nonSelling(S, "Start"))
+                .addStation(Station.selling(N, "North", 3))
+                .addStation(Station.selling(NE, "NE", 2))
+                .addStation(Station.selling(E, "East", 1))   // cheapest
+                .addStation(Station.selling(SE, "SE", 4))
+                .addStation(Station.selling(SO, "South", 2))
+                .addStation(Station.selling(SW, "SW", 3))
+                .addStation(Station.selling(W, "West", 5))
+                .addStation(Station.selling(NW, "NW", 4))
+                .addStation(Station.selling(CTR, "Center", 6))
+                .addEdge(S, N, 4).addEdge(S, NW, 5).addEdge(S, W, 5)
+                .addEdge(N, NE, 4).addEdge(NE, E, 4).addEdge(E, SE, 4)
+                .addEdge(SE, SO, 4).addEdge(SO, SW, 4).addEdge(SW, W, 4).addEdge(W, NW, 4).addEdge(NW, N, 4)
+                .addEdge(CTR, N, 3).addEdge(CTR, E, 3).addEdge(CTR, SO, 3).addEdge(CTR, W, 3)
+                .addEdge(CTR, NE, 4).addEdge(CTR, SE, 4)
+                .setStart(S);
+        return new Env("E7-city", "City ring (10 nodes)",
+                "9 sellers around a center; East=$1 is cheapest if it survives.",
+                net, List.of(N, NE, E, SE, SO, SW, W, NW, CTR), truck(35, 24, 150), 4);
+    }
+
+    /**
+     * E8 — Grid town with 9 nodes (Start + 3×3 sellers minus one corner used as Start link).
+     * Actually: Start + 8 grid sellers = 9 nodes; add MidEast for 10.
+     */
+    public static Env gridTown() {
+        // 10 nodes: Start + 3x3 grid of sellers
+        int S = 0;
+        int A = 1, B = 2, C = 3;
+        int D = 4, E = 5, F = 6;
+        int G = 7, H = 8, I = 9;
+        RoadNetwork net = new RoadNetwork()
+                .addStation(Station.nonSelling(S, "Start"))
+                .addStation(Station.selling(A, "A", 4))
+                .addStation(Station.selling(B, "B", 3))
+                .addStation(Station.selling(C, "C", 5))
+                .addStation(Station.selling(D, "D", 2))
+                .addStation(Station.selling(E, "E", 1)) // cheapest center
+                .addStation(Station.selling(F, "F", 3))
+                .addStation(Station.selling(G, "G", 4))
+                .addStation(Station.selling(H, "H", 2))
+                .addStation(Station.selling(I, "I", 5))
+                .addEdge(S, A, 4).addEdge(S, D, 5)
+                .addEdge(A, B, 4).addEdge(B, C, 4)
+                .addEdge(A, D, 4).addEdge(B, E, 4).addEdge(C, F, 4)
+                .addEdge(D, E, 4).addEdge(E, F, 4)
+                .addEdge(D, G, 4).addEdge(E, H, 4).addEdge(F, I, 4)
+                .addEdge(G, H, 4).addEdge(H, I, 4)
+                .addEdge(C, I, 6) // diagonal-ish bypass
+                .setStart(S);
+        return new Env("E8-grid", "Grid town (10 nodes)",
+                "3×3 seller grid; center E=$1 is optimal until outages force edges.",
+                net, List.of(A, B, C, D, E, F, G, H, I), truck(35, 24, 160), 4);
+    }
+
+    /** Station ids on {@link #complexHub()} for scripted demos. */
+    public static final class ComplexIds {
+        public static final int START = 0, HUB = 1, C = 2, D = 3, B = 4, E = 5;
+        private ComplexIds() { }
+    }
+
+    /** Useful ids on {@link #cityRing()}. */
+    public static final class CityIds {
+        public static final int EAST = 3; // cheapest
+        public static final int SOUTH = 5;
+        private CityIds() { }
+    }
+
+    /** Useful ids on {@link #gridTown()}. */
+    public static final class GridIds {
+        public static final int E = 5; // cheapest center
+        public static final int D = 4;
+        public static final int H = 8;
+        private GridIds() { }
     }
 
     private static TruckConfig truck(int capacity, int startFuel, int budget) {
