@@ -36,6 +36,7 @@ public final class EnvironmentFactory {
 
     /**
      * Generation parameters. {@code nodes} counts every station including Start (must be ≥ 2).
+     * Every non-Start node is always a selling gas station; outages handle "can't buy" at runtime.
      */
     public record Spec(
             String id,
@@ -47,7 +48,6 @@ public final class EnvironmentFactory {
             int maxPrice,
             int minEdgeKm,
             int maxEdgeKm,
-            double sellerFraction,
             int tankCapacity,
             int startFuel,
             int budget,
@@ -61,9 +61,6 @@ public final class EnvironmentFactory {
             }
             if (minEdgeKm < 1 || maxEdgeKm < minEdgeKm) {
                 throw new IllegalArgumentException("invalid edge-km range");
-            }
-            if (sellerFraction <= 0 || sellerFraction > 1) {
-                throw new IllegalArgumentException("sellerFraction must be in (0, 1]");
             }
             if (tankCapacity < 1 || startFuel < 0 || startFuel > tankCapacity || budget < 0) {
                 throw new IllegalArgumentException("invalid truck parameters");
@@ -81,7 +78,6 @@ public final class EnvironmentFactory {
                     nodes,
                     1, 5,
                     1, 4,
-                    0.85,
                     40,
                     25,
                     5_000,
@@ -92,44 +88,32 @@ public final class EnvironmentFactory {
 
         public Spec withId(String id) {
             return new Spec(id, title, description, topology, nodes, minPrice, maxPrice,
-                    minEdgeKm, maxEdgeKm, sellerFraction, tankCapacity, startFuel, budget,
-                    maxOutages, seed);
+                    minEdgeKm, maxEdgeKm, tankCapacity, startFuel, budget, maxOutages, seed);
         }
 
         public Spec withTitle(String title) {
             return new Spec(id, title, description, topology, nodes, minPrice, maxPrice,
-                    minEdgeKm, maxEdgeKm, sellerFraction, tankCapacity, startFuel, budget,
-                    maxOutages, seed);
+                    minEdgeKm, maxEdgeKm, tankCapacity, startFuel, budget, maxOutages, seed);
         }
 
         public Spec withDescription(String description) {
             return new Spec(id, title, description, topology, nodes, minPrice, maxPrice,
-                    minEdgeKm, maxEdgeKm, sellerFraction, tankCapacity, startFuel, budget,
-                    maxOutages, seed);
+                    minEdgeKm, maxEdgeKm, tankCapacity, startFuel, budget, maxOutages, seed);
         }
 
         public Spec withPrices(int min, int max) {
             return new Spec(id, title, description, topology, nodes, min, max,
-                    minEdgeKm, maxEdgeKm, sellerFraction, tankCapacity, startFuel, budget,
-                    maxOutages, seed);
-        }
-
-        public Spec withSellerFraction(double sellerFraction) {
-            return new Spec(id, title, description, topology, nodes, minPrice, maxPrice,
-                    minEdgeKm, maxEdgeKm, sellerFraction, tankCapacity, startFuel, budget,
-                    maxOutages, seed);
+                    minEdgeKm, maxEdgeKm, tankCapacity, startFuel, budget, maxOutages, seed);
         }
 
         public Spec withTruck(int tankCapacity, int startFuel, int budget) {
             return new Spec(id, title, description, topology, nodes, minPrice, maxPrice,
-                    minEdgeKm, maxEdgeKm, sellerFraction, tankCapacity, startFuel, budget,
-                    maxOutages, seed);
+                    minEdgeKm, maxEdgeKm, tankCapacity, startFuel, budget, maxOutages, seed);
         }
 
         public Spec withMaxOutages(int maxOutages) {
             return new Spec(id, title, description, topology, nodes, minPrice, maxPrice,
-                    minEdgeKm, maxEdgeKm, sellerFraction, tankCapacity, startFuel, budget,
-                    maxOutages, seed);
+                    minEdgeKm, maxEdgeKm, tankCapacity, startFuel, budget, maxOutages, seed);
         }
     }
 
@@ -164,7 +148,6 @@ public final class EnvironmentFactory {
                 "Random " + topology.name().toLowerCase() + " (n=" + nodes + ")",
                 "Seeded random " + topology.name().toLowerCase() + " environment.",
                 topology, nodes, minPrice, maxPrice, 1, 1 + rng.nextInt(5),
-                0.5 + rng.nextDouble() * 0.5,
                 tank, startFuel, budget, maxOutages, seed
         );
         return create(spec);
@@ -175,8 +158,9 @@ public final class EnvironmentFactory {
         Random rng = new Random(spec.seed());
         RoadNetwork net = new RoadNetwork();
 
-        // Station 0 is always a non-selling Start; station 1 always sells so every topology
-        // (all of which attach 0–1) has an early fuel stop. Remaining nodes may sell.
+        // Station 0 is the only non-selling node (Start). Every other node is a gas station
+        // with a price. "Can't buy" happens only at runtime via outages — never a permanent
+        // empty/no-fuel station type.
         net.addStation(Station.nonSelling(0, "Start"));
         List<Integer> sellers = new ArrayList<>();
         // Mid-range gateway price so farther cheap stations still matter for planning.
@@ -186,15 +170,10 @@ public final class EnvironmentFactory {
         sellers.add(1);
 
         for (int id = 2; id < spec.nodes(); id++) {
-            boolean sells = rng.nextDouble() < spec.sellerFraction();
-            if (sells) {
-                int price = spec.minPrice()
-                        + rng.nextInt(spec.maxPrice() - spec.minPrice() + 1);
-                net.addStation(Station.selling(id, "S" + id, price));
-                sellers.add(id);
-            } else {
-                net.addStation(Station.nonSelling(id, "N" + id));
-            }
+            int price = spec.minPrice()
+                    + rng.nextInt(spec.maxPrice() - spec.minPrice() + 1);
+            net.addStation(Station.selling(id, "S" + id, price));
+            sellers.add(id);
         }
 
         switch (spec.topology()) {
@@ -225,7 +204,7 @@ public final class EnvironmentFactory {
 
     /**
      * Fixed suite of large maps ({@code n ≥ 1000}) with deliberately different setups —
-     * topology, price spread, seller density, outage cap, and truck tightness.
+     * topology, price spread, outage cap, and truck tightness.
      */
     public static List<Env> largeSuite() {
         final int n = 1000;
@@ -233,9 +212,8 @@ public final class EnvironmentFactory {
                 create(Spec.largeDefaults(Topology.CHAIN, n, 1001L)
                         .withId("L1-chain-1000")
                         .withTitle("Large chain (cheap far)")
-                        .withDescription("1000-node line; sparse sellers; cheap pumps toward the end.")
+                        .withDescription("1000-node line; every non-Start node sells; cheaper prices toward the end.")
                         .withPrices(1, 6)
-                        .withSellerFraction(0.35)
                         .withTruck(40, 30, 8_000)
                         .withMaxOutages(4)),
 
@@ -244,7 +222,6 @@ public final class EnvironmentFactory {
                         .withTitle("Large star hub")
                         .withDescription("1000-node hub-and-spoke; many leaf alternatives from one hub.")
                         .withPrices(1, 4)
-                        .withSellerFraction(0.95)
                         .withTruck(35, 20, 4_000)
                         .withMaxOutages(8)),
 
@@ -253,7 +230,6 @@ public final class EnvironmentFactory {
                         .withTitle("Large grid 32×32")
                         .withDescription("1024-node lattice; local detours when stations fail.")
                         .withPrices(1, 5)
-                        .withSellerFraction(0.7)
                         .withTruck(45, 28, 6_000)
                         .withMaxOutages(6)),
 
@@ -262,16 +238,14 @@ public final class EnvironmentFactory {
                         .withTitle("Large ring with chords")
                         .withDescription("1000-node cycle plus random chords; two-way long routes.")
                         .withPrices(2, 5)
-                        .withSellerFraction(0.6)
                         .withTruck(40, 25, 5_000)
                         .withMaxOutages(5)),
 
                 create(Spec.largeDefaults(Topology.RANDOM_SPARSE, 1200, 1005L)
                         .withId("L5-sparse-1200")
                         .withTitle("Large random sparse")
-                        .withDescription("1200-node sparse connected graph (tree + extra edges).")
+                        .withDescription("1200-node sparse connected graph (tree + extra edges); all non-Start nodes sell.")
                         .withPrices(1, 7)
-                        .withSellerFraction(0.5)
                         .withTruck(50, 32, 10_000)
                         .withMaxOutages(7)),
 

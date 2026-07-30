@@ -197,11 +197,19 @@ class EnvironmentFactoryTest {
     // Graph helpers
     // ---------------------------------------------------------------------------------------------
 
-    private static boolean hasSeller(RoadNetwork net) {
+    private static boolean allNonStartStationsSell(RoadNetwork net) {
         for (Station s : net.stations()) {
-            if (s.sellsFuel()) return true;
+            if (s.id() == net.startId()) {
+                if (s.sellsFuel()) return false;
+            } else if (!s.sellsFuel()) {
+                return false;
+            }
         }
-        return false;
+        return true;
+    }
+
+    private static boolean hasSeller(RoadNetwork net) {
+        return allNonStartStationsSell(net);
     }
 
     private static int countEdges(RoadNetwork net) {

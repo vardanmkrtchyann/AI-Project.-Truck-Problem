@@ -36,7 +36,7 @@ public final class ExperimentRunner {
 
         System.out.println();
         System.out.println("=== Stochastic sweep (N=" + N + ") ===");
-        System.out.println("env,p,G,success_rate,mean_spent,sd_spent,mean_replans,sd_replans,mean_offline,mean_actions");
+        System.out.println("env,p,G,success_rate,mean_spent_all,sd_spent_all,mean_replans_all,sd_replans_all,mean_offline_all,mean_actions_all");
         for (Env env : Environments.all()) {
             for (double p : PS) {
                 Stats s = sweep(env, p, env.maxOutages(), N);
@@ -50,7 +50,7 @@ public final class ExperimentRunner {
 
         System.out.println();
         System.out.println("=== Budget stress on E1-triangle at p=0.4, G=2 ===");
-        System.out.println("budget,success_rate,mean_spent,sd_spent,mean_replans");
+        System.out.println("budget,success_rate,mean_spent_all,sd_spent_all,mean_replans_all");
         Env base = Environments.triangle();
         for (int budget : List.of(25, 35, 45, 65, 100)) {
             Env stressed = withBudget(base, budget);
@@ -61,7 +61,7 @@ public final class ExperimentRunner {
 
         System.out.println();
         System.out.println("=== Outage-cap G sweep on E3-star at p=0.5 ===");
-        System.out.println("G,success_rate,mean_spent,sd_spent,mean_replans,mean_offline");
+        System.out.println("G,success_rate,mean_spent_all,sd_spent_all,mean_replans_all,mean_offline_all");
         Env star = Environments.star();
         for (int G : List.of(0, 1, 2, 3, 4)) {
             Stats s = sweep(star, 0.5, G, N);
@@ -108,13 +108,11 @@ public final class ExperimentRunner {
             var r = new OnlineReplanningAgent().run(
                     world, env.network(), env.config(),
                     new MinPriceHeuristic(), DecisionLogger.SILENT);
-            if (r.success()) {
-                succ++;
-                spent.add((double) r.spent());
-                replans.add((double) r.replans());
-                offline.add((double) r.finalState().closed().size());
-                actions.add((double) r.executed().size());
-            }
+            if (r.success()) succ++;
+            spent.add((double) r.spent());
+            replans.add((double) r.replans());
+            offline.add((double) r.finalState().closed().size());
+            actions.add((double) r.executed().size());
         }
         return new Stats(succ / (double) n, mean(spent), std(spent),
                 mean(replans), std(replans), mean(offline), mean(actions));

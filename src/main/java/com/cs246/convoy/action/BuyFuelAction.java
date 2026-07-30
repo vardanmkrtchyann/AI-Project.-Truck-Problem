@@ -6,8 +6,6 @@ import com.cs246.convoy.model.Station;
 import com.cs246.convoy.model.TruckConfig;
 
 /** Buy fuel into the tank at the current open station. This is the only way to make progress. */
-// do not change it into a static class. Our agent needs to have a list of his actions which are gonna be objects
-// unless you have a better design option
 public final class BuyFuelAction implements Action {
 
     private final int liters;

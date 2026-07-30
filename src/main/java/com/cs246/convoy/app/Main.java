@@ -66,8 +66,8 @@ public final class Main {
 
         System.out.println();
         System.out.println("  RESULT: " + outcome(r, net));
-        System.out.println("  First plan aimed at cheap B ($20). B failed mid-drive, so it rerouted");
-        System.out.println("  A->C and filled at C ($40) instead.");
+        System.out.println("  First plan aimed at cheap B ($20). B went offline after the first");
+        System.out.println("  drive (on World.tick()), so it rerouted A->C and filled at C ($40).");
     }
 
     /** Scene 3: the real stochastic environment, replayed over several seeds. */

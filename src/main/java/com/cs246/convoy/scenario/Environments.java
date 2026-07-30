@@ -29,7 +29,8 @@ public final class Environments {
 
     /** All environments used in the report's comparative study. */
     public static List<Env> all() {
-        return List.of(triangle(), chain(), star(), flatPrices(), distantCheap(), complexHub());
+        return List.of(triangle(), chain(), star(), flatPrices(), distantCheap(),
+                complexHub(), cityRing(), gridTown());
     }
 
     /**
@@ -187,10 +188,7 @@ public final class Environments {
                 net, List.of(N, NE, E, SE, SO, SW, W, NW, CTR), truck(35, 24, 150), 4);
     }
 
-    /**
-     * E8 — Grid town with 9 nodes (Start + 3×3 sellers minus one corner used as Start link).
-     * Actually: Start + 8 grid sellers = 9 nodes; add MidEast for 10.
-     */
+    /** E8 — Start plus a 3×3 seller grid (10 nodes total). */
     public static Env gridTown() {
         // 10 nodes: Start + 3x3 grid of sellers
         int S = 0;

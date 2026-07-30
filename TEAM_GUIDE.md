@@ -346,7 +346,7 @@ com.cs246.convoy/
 |-------|------|
 | `Action` | Interface: `isValid`, `cost`, `apply`, `describe`, `explain` |
 | `DriveAction` | Drive to neighbor; dollar cost 0; burns fuel |
-| `BuyFuelAction` | Buy \(k\) liters; blocked if station offline / no fuel / overfill / overspend |
+| `BuyFuelAction` | Buy \(k\) liters; blocked if station does not sell / is offline / overfill / overspend |
 
 ### 8.3 `search` — the planner
 

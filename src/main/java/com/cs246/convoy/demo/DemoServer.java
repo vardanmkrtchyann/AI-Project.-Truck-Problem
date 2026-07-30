@@ -239,7 +239,7 @@ public final class DemoServer {
         Integer budget = req.get("budget") == null ? null : JsonLite.numInt(req.get("budget"), map.budget());
         map = map.withTruck(cap, startFuel, budget);
         int G = req.get("G") == null ? map.maxOutages() : JsonLite.numInt(req.get("G"), map.maxOutages());
-        G = Math.min(G, map.maxOutages());
+        G = Math.max(0, Math.min(G, map.failable().size()));
 
         World world = World.stochastic(map.failable(), p, G, seed);
         SteppingSimulator sim = new SteppingSimulator(map.network(), map.config(), world);

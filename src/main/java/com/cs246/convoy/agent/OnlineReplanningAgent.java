@@ -37,7 +37,7 @@ public final class OnlineReplanningAgent {
 
     public Result run(World world, RoadNetwork net, TruckConfig cfg,
                       Heuristic h, DecisionLogger log) {
-        Set<Integer> known = new HashSet<>(world.destroyed());
+        Set<Integer> known = new HashSet<>(world.offline());
         State state = new State(net.startId(), cfg.startFuel(), cfg.budget(), known);
 
         List<Action> executed = new ArrayList<>();
@@ -84,7 +84,7 @@ public final class OnlineReplanningAgent {
 
             if (next instanceof DriveAction) {
                 world.tick();
-                Set<Integer> offline = world.destroyed();
+                Set<Integer> offline = world.offline();
                 if (!offline.equals(state.closed())) {
                     log.worldChanged(offline, net);
                     state = state.withClosed(new HashSet<>(offline));

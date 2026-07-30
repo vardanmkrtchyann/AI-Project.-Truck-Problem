@@ -33,6 +33,6 @@ public final class Station {
 
     @Override
     public String toString() {
-        return sellsFuel ? name + "($" + pricePerLiter + "/L)" : name + "(no fuel)";
+        return sellsFuel ? name + "($" + pricePerLiter + "/L)" : name + "(start)";
     }
 }

@@ -82,14 +82,14 @@ public final class ResearchExperimentRunner {
         System.out.println("Each stochastic comparison uses the same seeds: 0.." +
                 (options.runs() - 1));
 
-//        if (selected(options, "baseline")) runBaselines(options.output());
-//        if (selected(options, "environment")) runEnvironmentComparison(options);
-//        if (selected(options, "outage")) runOutageMatrix(options);
+        if (selected(options, "baseline")) runBaselines(options.output());
+        if (selected(options, "environment")) runEnvironmentComparison(options);
+        if (selected(options, "outage")) runOutageMatrix(options);
         if (selected(options, "budget")) runBudgetStudy(options);
         if (selected(options, "start-fuel")) runStartFuelStudy(options);
-//        if (selected(options, "capacity")) runCapacityStudy(options);
-//        if (selected(options, "consumption")) runConsumptionStudy(options);
-//        if (selected(options, "fuel-step")) runFuelStepStudy(options);
+        if (selected(options, "capacity")) runCapacityStudy(options);
+        if (selected(options, "consumption")) runConsumptionStudy(options);
+        if (selected(options, "fuel-step")) runFuelStepStudy(options);
 
         System.out.println("Finished. CSV files are in: " + options.output().toAbsolutePath());
     }
@@ -133,8 +133,7 @@ public final class ResearchExperimentRunner {
 
         try (CsvWriter csv = new CsvWriter(file, SWEEP_HEADER)) {
             for (Env env : Environments.all()) {
-                //int g = Math.min(3, env.failable().size());
-                int g = 3;
+                int g = Math.min(env.maxOutages(), env.failable().size());
                 for (double p : probabilities) {
                     writeSweep(csv, env, p, g, options.runs());
                 }
@@ -153,7 +152,7 @@ public final class ResearchExperimentRunner {
 
         try (CsvWriter csv = new CsvWriter(file, SWEEP_HEADER)) {
             for (Env env : environments) {
-                for (int g = 0; g <= Math.min(3, env.failable().size()); g++) {
+                for (int g = 0; g <= Math.min(env.maxOutages(), env.failable().size()); g++) {
                     for (double p : probabilities) {
                         writeSweep(csv, env, p, g, options.runs());
                     }
@@ -270,7 +269,7 @@ public final class ResearchExperimentRunner {
                             .tankCapacity(60)
                             .startFuel(45)
                             .budget(300)
-                            .fuelStep(fuelPerKm)
+                            .kmPerLiter(fuelPerKm)
                             .build();
                     Env env = withConfig(base, cfg);
                     for (double p : probabilities) {
@@ -438,7 +437,7 @@ public final class ResearchExperimentRunner {
             if (!VALID_STUDIES.contains(study)) {
                 throw new IllegalArgumentException("Unknown study: " + study);
             }
-            return new Options(1000, output, "all", help);
+            return new Options(runs, output, study, help);
         }
     }
 

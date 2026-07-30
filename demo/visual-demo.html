@@ -129,11 +129,17 @@
           <div class="k">Budget ($)</div>
           <input id="budget" type="number" min="0" step="1" style="width:100%;margin-top:4px" />
         </div>
+        <div class="stat">
+          <div class="k">Max blown stations (G)</div>
+          <input id="G" type="number" min="0" max="20" step="1" style="width:100%;margin-top:4px"
+                 title="At most this many stations can go offline during the mission" />
+        </div>
       </div>
+      <p class="hint" style="margin-top:0">G caps how many pumps can fail. Change it, then Restart.</p>
 
       <h2>Station prices ($/L)</h2>
       <div class="prices" id="priceEditors"></div>
-      <p class="hint" style="margin-top:0">Change E to 4 and F to 1, then Restart — cheapest target should flip.</p>
+      <p class="hint" style="margin-top:0" id="priceHint">Edit a selling station's price, then Restart — A* retargets.</p>
 
       <h2 id="phase">—</h2>
       <div class="event" id="event">Start a session.</div>
@@ -242,6 +248,11 @@ function fillTruckEditors(mapId) {
   document.getElementById("tankCapacity").value = map.tankCapacity;
   document.getElementById("startFuel").value = map.startFuel;
   document.getElementById("budget").value = map.budget;
+  const gInput = document.getElementById("G");
+  if (gInput) {
+    gInput.value = map.maxOutages;
+    gInput.max = Math.max(0, map.stations.filter(s => s.sells).length);
+  }
 }
 
 function fillPriceEditors(mapId) {
@@ -285,8 +296,9 @@ async function startSession() {
   const tankCapacity = Number(document.getElementById("tankCapacity").value);
   const startFuel = Number(document.getElementById("startFuel").value);
   const budget = Number(document.getElementById("budget").value);
+  const G = Number(document.getElementById("G").value);
 
-  const body = { scenario, mapId, p, seed, prices, tankCapacity, startFuel, budget };
+  const body = { scenario, mapId, p, G, seed, prices, tankCapacity, startFuel, budget };
   const res = await fetch(API + "/api/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -306,7 +318,7 @@ async function startSession() {
   }
   step = 0;
   document.getElementById("status").textContent =
-    `Session ${sessionId} · map ${data.mapId || data.envId} · p=${p} · seed=${seed} · ` +
+    `Session ${sessionId} · map ${data.mapId || data.envId} · p=${p} · G=${G} · seed=${seed} · ` +
     `tank ${tankCapacity}L · start ${startFuel}L · budget $${budget}`;
   document.getElementById("next").disabled = false;
   render(data.frame);
@@ -371,8 +383,6 @@ function draw(f) {
     html += `<text class="node-label" text-anchor="middle" x="${s.x}" y="${s.y - 2}" style="font-size:${fontMain}px">${s.name}</text>`;
     if (s.sells) {
       html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + Math.max(10, radius * 0.45)}" style="font-size:${fontPrice}px">${isOff ? "BLOWN" : "$" + s.price + "/L"}</text>`;
-    } else {
-      html += `<text class="price" text-anchor="middle" x="${s.x}" y="${s.y + Math.max(10, radius * 0.45)}" style="font-size:${fontPrice}px">no fuel</text>`;
     }
     if (target && !isOff && !here && nStations <= 30) {
       html += `<text class="badge-opt" text-anchor="middle" x="${s.x}" y="${s.y + radius + 12}">A* TARGET</text>`;

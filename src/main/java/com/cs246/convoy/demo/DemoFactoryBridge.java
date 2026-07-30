@@ -40,7 +40,6 @@ public final class DemoFactoryBridge {
                         .withTitle("Factory · Chain (18)")
                         .withDescription("Linear factory map for the visual demo.")
                         .withPrices(1, 5)
-                        .withSellerFraction(0.7)
                         .withTruck(35, 24, 400)
                         .withMaxOutages(3)), Topology.CHAIN));
 
@@ -50,7 +49,6 @@ public final class DemoFactoryBridge {
                         .withTitle("Factory · Star hub (16)")
                         .withDescription("Hub-and-spoke factory map.")
                         .withPrices(1, 4)
-                        .withSellerFraction(0.95)
                         .withTruck(30, 20, 300)
                         .withMaxOutages(4)), Topology.STAR));
 
@@ -60,7 +58,6 @@ public final class DemoFactoryBridge {
                         .withTitle("Factory · Grid 5×5 (25)")
                         .withDescription("Lattice factory map.")
                         .withPrices(1, 5)
-                        .withSellerFraction(0.8)
                         .withTruck(40, 26, 500)
                         .withMaxOutages(4)), Topology.GRID));
 
@@ -70,7 +67,6 @@ public final class DemoFactoryBridge {
                         .withTitle("Factory · Ring (20)")
                         .withDescription("Cycle + chords factory map.")
                         .withPrices(1, 5)
-                        .withSellerFraction(0.75)
                         .withTruck(35, 24, 400)
                         .withMaxOutages(3)), Topology.RING));
 
@@ -80,7 +76,6 @@ public final class DemoFactoryBridge {
                         .withTitle("Factory · Sparse random (22)")
                         .withDescription("Sparse connected factory map.")
                         .withPrices(1, 6)
-                        .withSellerFraction(0.65)
                         .withTruck(40, 28, 600)
                         .withMaxOutages(4)), Topology.RANDOM_SPARSE));
 
@@ -125,7 +120,6 @@ public final class DemoFactoryBridge {
                             .withId("factory-live-" + topology.name().toLowerCase() + "-" + seed)
                             .withTitle("Factory · " + topology.name() + " (n=" + n + ", seed=" + seed + ")")
                             .withDescription("Live-generated factory map for the visual demo.")
-                            .withSellerFraction(0.75)
                             .withTruck(40, 26, 800)
                             .withMaxOutages(Math.min(5, Math.max(1, n / 5))));
         }

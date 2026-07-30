@@ -69,7 +69,7 @@ public final class SteppingSimulator {
         this.cfg = cfg;
         this.world = world;
         this.state = new State(net.startId(), cfg.startFuel(), cfg.budget(),
-                new HashSet<>(world.destroyed()));
+                new HashSet<>(world.offline()));
         this.spent = 0;
         this.replans = 0;
         this.lastFrame = snapshot("Start",
@@ -163,7 +163,7 @@ public final class SteppingSimulator {
     private Frame afterTickReplanCheck() {
         world.tick();
         List<String> rolls = formatRolls(world.lastTickRolls());
-        Set<Integer> offline = world.destroyed();
+        Set<Integer> offline = world.offline();
         boolean changed = !offline.equals(state.closed());
         if (changed) {
             state = state.withClosed(new HashSet<>(offline));

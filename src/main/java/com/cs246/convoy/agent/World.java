@@ -21,7 +21,7 @@ import java.util.Set;
  * work: the truck may drive through it as a waypoint and buy elsewhere.</p>
  *
  * <p>The agent does not know the future. It can only observe the current set of offline stations
- * (via {@link #destroyed()}) and replan when its plan breaks. Three flavours are provided:</p>
+ * (via {@link #offline()} / {@link #destroyed()}) and replan when its plan breaks. Three flavours are provided:</p>
  * <ul>
  *   <li>{@link #fixed(Set)} &ndash; a deterministic world (no new outages), for a clean baseline.</li>
  *   <li>{@link #stochastic(Collection, double, int, long)} &ndash; the real, random environment.</li>
@@ -71,6 +71,12 @@ public final class World {
     }
 
     /** The stations that are currently offline. This is all the agent gets to observe. */
+    public Set<Integer> offline() {
+        return destroyed();
+    }
+
+    /** @deprecated Prefer {@link #offline()}; kept for existing call sites. */
+    @Deprecated
     public Set<Integer> destroyed() {
         return Collections.unmodifiableSet(new HashSet<>(destroyed));
     }
